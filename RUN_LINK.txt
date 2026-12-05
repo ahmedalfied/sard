@@ -1,0 +1,14 @@
+Sard / سَرْد
+============
+
+Live site (GitHub Pages):
+https://ahmedalfied.github.io/sard/
+
+Repository:
+https://github.com/ahmedalfied/sard
+
+Local development:
+http://127.0.0.1:5173/
+
+Note: the live URL becomes active after the project is pushed to the
+ahmedalfied/sard repository and the GitHub Pages workflow finishes successfully.
