@@ -1,8 +1,10 @@
 # Sard / سَرْد
 
-**Live site:** <https://ahmedalfiedalfied.github.io/sard/>
+[![Deploy Sard to GitHub Pages](https://github.com/ahmedalfied/sard/actions/workflows/deploy.yml/badge.svg)](https://github.com/ahmedalfied/sard/actions/workflows/deploy.yml)
 
-**Repository:** <https://github.com/ahmedalfiedalfied/sard>
+**Live site:** <https://ahmedalfied.github.io/sard/>
+
+**Repository:** <https://github.com/ahmedalfied/sard>
 
 Sard is a bilingual file library and sequential playlist workspace. Upload audio, video, installers, and archives, then organize them into ordered libraries that can play from start to finish.
 
@@ -43,15 +45,17 @@ Open the local URL printed by Vite, normally <http://localhost:5173>. The landin
 
 ## Deploy to GitHub Pages
 
-The repository is ready to deploy as `ahmedalfied/sard` with the final URL **<https://ahmedalfied.github.io/sard/>**.
+Sard is deployed from the public repository **<https://github.com/ahmedalfied/sard>** and is live at **<https://ahmedalfied.github.io/sard/>**.
 
-1. Create a public GitHub repository named `sard` under the `ahmedalfied` account.
-2. Push this project to the `main` branch.
-3. Open **Settings → Pages** and choose **GitHub Actions** as the source. The included workflow can also try to enable Pages automatically.
-4. The `Deploy Sard to GitHub Pages` workflow builds the site and publishes it.
-5. After the first successful deployment, the site is available at <https://ahmedalfied.github.io/sard/>.
+Every push to `main` triggers the `Deploy Sard to GitHub Pages` workflow, which installs dependencies, builds the site, and publishes `dist/` with GitHub Actions. To publish an update:
 
-The workflow sets the Vite base path from the repository name automatically, and `dist/404.html` keeps deep links such as `/sard/files` working on GitHub Pages. Local production builds default to the `/sard/` base as well.
+```bash
+git add .
+git commit -m "Describe the update"
+git push
+```
+
+GitHub Pages is enabled with **GitHub Actions** as the source, and the workflow sets the Vite base path from the repository name automatically. `dist/404.html` keeps deep links such as `/sard/files` working on GitHub Pages. Local production builds default to the `/sard/` base as well.
 
 ### Scripts
 

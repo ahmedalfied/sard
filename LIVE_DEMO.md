@@ -4,40 +4,40 @@
 - **المستودع:** <https://github.com/ahmedalfied/sard>
 - **التشغيل المحلي:** <http://127.0.0.1:5173/>
 
-اسم الموقع والمستودع هو `sard`، ولذلك يكون رابط GitHub Pages بالشكل:
+اسم الموقع والمستودع هو `sard`، والحساب المستخدم على GitHub هو `ahmedalfied`، ولذلك يكون رابط GitHub Pages بالشكل:
 
 ```text
 https://ahmedalfied.github.io/sard/
 ```
 
-## طريقة النشر
+## حالة النشر
 
-1. أنشئ مستودعًا عامًا باسم `sard` في حساب GitHub باسم `ahmedalfied`.
-2. ارفع ملفات المشروع إلى فرع `main`.
-3. من **Settings → Pages** اختر **GitHub Actions** كمصدر للنشر.
-4. سيعمل الملف `.github/workflows/deploy.yml` تلقائيًا على بناء الموقع ونشره.
-5. بعد اكتمال أول عملية نشر سيصبح الرابط أعلاه هو رابط التشغيل المباشر.
+تم إنشاء المستودع العام ورفع المشروع وتفعيل GitHub Pages بنجاح. الموقع منشور الآن على الرابط أعلاه، وأول عملية نشر اكتملت بنجاح.
 
-## أوامر جاهزة
+## إعادة النشر
 
-المستودع المحلي مهيّأ بالفعل على الفرع `main` مع `origin` مضبوطًا. بعد تسجيل الدخول إلى GitHub نفّذ:
+كل تعديل يُرفع إلى فرع `main` يعيد بناء الموقع ونشره تلقائيًا:
 
 ```powershell
-gh auth login
-git push -u origin main
+git add .
+git commit -m "وصف التعديل"
+git push
 ```
 
-إذا لم يكن المستودع موجودًا بعد على GitHub، أنشئه أولًا:
+يتولى الملف `.github/workflows/deploy.yml` تثبيت الحزم، وبناء الموقع، ونشر مجلد `dist` إلى GitHub Pages.
+
+## أوامر مفيدة
 
 ```powershell
-gh repo create ahmedalfied/sard --public
-gh api --method POST repos/ahmedalfied/sard/pages -f build_type=workflow
-git push -u origin main
+gh run list --repo ahmedalfied/sard
+gh run watch --repo ahmedalfied/sard
 ```
 
-أو استخدم واجهة GitHub: **New repository → sard → Public**، ثم ارفع المشروع، ثم من **Settings → Pages** اختر **GitHub Actions**.
+أو تابع عمليات النشر من:
 
-> ملاحظة: الرابط أعلاه هو رابط GitHub Pages الخاص بالمستودع. لا يظهر المحتوى قبل إنشاء المستودع ورفع المشروع وتشغيل النشر.
+```text
+https://github.com/ahmedalfied/sard/actions
+```
 
 ## ملف التصدير
 

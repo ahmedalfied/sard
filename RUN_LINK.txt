@@ -10,5 +10,5 @@ https://github.com/ahmedalfied/sard
 Local development:
 http://127.0.0.1:5173/
 
-Note: the live URL becomes active after the project is pushed to the
-ahmedalfied/sard repository and the GitHub Pages workflow finishes successfully.
+Status: deployed successfully. Every push to the main branch triggers
+the GitHub Pages workflow and publishes the updated site automatically.
