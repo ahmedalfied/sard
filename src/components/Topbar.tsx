@@ -28,6 +28,7 @@ export default function Topbar({ onMenu }: { onMenu: () => void }) {
     home: t('navHome'),
     files: t('navFiles'),
     playlists: t('navPlaylists'),
+    catalogue: t('navCatalogue'),
   } as const;
   const latest = [...files]
     .sort((a, b) => new Date(b.uploadedAt).getTime() - new Date(a.uploadedAt).getTime())

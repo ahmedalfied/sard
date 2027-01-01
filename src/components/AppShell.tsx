@@ -7,6 +7,7 @@ import WelcomeBar from './WelcomeBar';
 import Overview from './Overview';
 import FilesPage from './FilesPage';
 import PlaylistsPage from './PlaylistsPage';
+import CataloguePage from './CataloguePage';
 import FileFormDialog from './FileFormDialog';
 import PlayerBar from './PlayerBar';
 import VideoModal from './VideoModal';
@@ -73,6 +74,7 @@ export default function AppShell() {
               />
             )}
             {page === 'files' && <FilesPage />}
+            {page === 'catalogue' && <CataloguePage />}
             {page === 'playlists' && (
               <PlaylistsPage
                 selectedId={selectedPlaylistId}

@@ -19,7 +19,9 @@ import {
   formatDateTime,
   formatNumber,
   kindLabelKey,
+  sourceLabelKey,
 } from '../lib/format';
+import { isExternalUrl } from '../lib/catalogue';
 import type { MediaFile } from '../types';
 import { KindIcon, MediaCover } from './visuals';
 
@@ -54,6 +56,7 @@ export default function FileCard({
     togglePlayback,
     showToast,
     announce,
+    linkStatus,
   } = useApp();
   const isCurrent = currentFile?.id === file.id;
   const playing = isCurrent && isPlaying && file.kind === 'audio';
@@ -61,6 +64,7 @@ export default function FileCard({
   const isVideoPlaying = isCurrent && file.kind === 'video';
   const title = contentTitle(file);
   const description = contentDescription(file);
+  const dead = linkStatus[file.id] === 'dead';
   const handlePrimary = () => {
     if (!playable) {
       onDetails(file);
@@ -75,6 +79,12 @@ export default function FileCard({
   };
 
   const handleDownload = () => {
+    if (isExternalUrl(file.url)) {
+      // A cross-origin link cannot be force-downloaded, so open it instead.
+      window.open(file.url, '_blank', 'noopener,noreferrer');
+      showToast(t('downloadOpened'), 'info');
+      return;
+    }
     const anchor = document.createElement('a');
     anchor.href = file.url;
     anchor.download = file.name;
@@ -86,7 +96,9 @@ export default function FileCard({
 
   return (
     <article
-      className={`file-card file-card-${view}${isCurrent ? ' is-current' : ''}`}
+      className={`file-card file-card-${view}${isCurrent ? ' is-current' : ''}${
+        dead ? ' is-dead' : ''
+      }`}
       aria-label={title}
     >
       <div className="file-card-visual">
@@ -125,7 +137,10 @@ export default function FileCard({
             <KindIcon kind={file.kind} size={13} />
             {t(kindLabelKey(file.kind))}
           </span>
-          <span className="file-card-source">{t(file.source === 'seed' ? 'sample' : 'local')}</span>
+          <span className={`file-card-source source-${file.source}`}>
+            {t(sourceLabelKey(file.source))}
+          </span>
+          {dead && <span className="file-card-dead">{t('linkDeadBadge')}</span>}
         </div>
         <Heading className="file-name" title={title}>
           {title}
@@ -141,8 +156,12 @@ export default function FileCard({
             <CalendarDays size={13} aria-hidden="true" />
             <time dateTime={file.uploadedAt}>{formatDateTime(file.uploadedAt, locale)}</time>
           </span>
-          <span className="meta-dot" aria-hidden="true" />
-          <span>{formatBytes(file.size, locale, t)}</span>
+          {file.size > 0 && (
+            <>
+              <span className="meta-dot" aria-hidden="true" />
+              <span>{formatBytes(file.size, locale, t)}</span>
+            </>
+          )}
           {file.duration ? (
             <>
               <span className="meta-dot" aria-hidden="true" />

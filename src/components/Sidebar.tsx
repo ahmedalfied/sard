@@ -1,5 +1,6 @@
 import {
   FileStack,
+  Globe,
   Home,
   ListMusic,
   LogOut,
@@ -12,10 +13,15 @@ import { PAGE_PATHS } from '../lib/routes';
 import type { Page } from '../types';
 import { Logo } from './brand';
 
-const navItems: Array<{ page: Page; key: 'navHome' | 'navFiles' | 'navPlaylists'; icon: typeof Home }> = [
+const navItems: Array<{
+  page: Page;
+  key: 'navHome' | 'navFiles' | 'navPlaylists' | 'navCatalogue';
+  icon: typeof Home;
+}> = [
   { page: 'home', key: 'navHome', icon: Home },
   { page: 'files', key: 'navFiles', icon: FileStack },
   { page: 'playlists', key: 'navPlaylists', icon: ListMusic },
+  { page: 'catalogue', key: 'navCatalogue', icon: Globe },
 ];
 
 export default function Sidebar({

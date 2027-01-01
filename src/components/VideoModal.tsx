@@ -12,6 +12,7 @@ export default function VideoModal() {
     playNext,
     playPrevious,
     showToast,
+    markLinkDead,
     playlists,
     player,
     currentIndex,
@@ -76,6 +77,10 @@ export default function VideoModal() {
           autoPlay
           playsInline
           onEnded={playNext}
+          onError={() => {
+            markLinkDead(currentFile.id);
+            showToast(t('linkDeadToast'), 'warning');
+          }}
           aria-label={contentTitle(currentFile)}
         />
       </div>

@@ -9,8 +9,11 @@ import {
   formatDateTime,
   formatClock,
   formatNumber,
+  formatDate,
   kindLabelKey,
+  sourceLabelKey,
 } from '../lib/format';
+import { estimatedExpiry, hostOf, isExternalUrl } from '../lib/catalogue';
 import type { MediaFile, Playlist } from '../types';
 import ImagePicker from './ImagePicker';
 import Modal from './Modal';
@@ -171,8 +174,30 @@ export function FileDetailsDialog({
         </div>
         <div>
           <dt>{t('sourceLabel')}</dt>
-          <dd>{t(file.source === 'seed' ? 'sample' : 'local')}</dd>
+          <dd>{t(sourceLabelKey(file.source))}</dd>
         </div>
+        {isExternalUrl(file.url) && (
+          <div>
+            <dt>{t('fileLink')}</dt>
+            <dd dir="ltr">
+              <a href={file.url} target="_blank" rel="noreferrer noopener">
+                {hostOf(file.url) || t('openLink')}
+              </a>
+            </dd>
+          </div>
+        )}
+        {estimatedExpiry(file) && (
+          <div>
+            <dt>{t('linkExpiry')}</dt>
+            <dd>
+              {estimatedExpiry(file)!.getTime() < Date.now()
+                ? t('linkExpired')
+                : t('linkExpiresOn', {
+                    date: formatDate(estimatedExpiry(file)!.toISOString(), locale),
+                  })}
+            </dd>
+          </div>
+        )}
         <div>
           <dt>{t('visitorsLabel')}</dt>
           <dd className="detail-views">
