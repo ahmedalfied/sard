@@ -1,3 +1,6 @@
+import { partialLocales } from './i18n-locales';
+import type { Locale } from './types';
+
 export const en = {
   brand: 'Sard',
   brandArabic: 'سرد',
@@ -474,6 +477,50 @@ export const en = {
   removeFromCatalogueText: '“{name}” will be removed from the catalogue. Download catalogue.json again to publish the removal.',
   removedFromCatalogue: 'Item removed from the catalogue',
   downloadOpened: 'The file opens in a new tab',
+
+  // ---- real sign-in ----
+  authCardTitle: 'Sign in with Google',
+  authCardSubtitle: 'A real account: your name shows in the app and you can sign out any time.',
+  or: 'or',
+  googleWelcome: 'Signed in with Google',
+  demoNoteCreatesNothing: 'The visitor workspace is local to this browser and creates no account.',
+  authErrorDomain: 'Google sign-in is not allowed from this address yet. Tell Instinct and it will be enabled.',
+  authErrorPopupBlocked: 'The browser blocked the Google window. Allow pop-ups for this site and try again.',
+  authErrorCancelled: 'Sign-in was cancelled.',
+  authErrorNetwork: 'Could not reach Google. Check the connection and try again.',
+  authErrorGeneric: 'Google sign-in did not complete. Try again.',
+
+  // ---- live status strip ----
+  statusStripLabel: 'Time, weather and prayer times',
+  statusPlaceLabel: 'City',
+  statusUseLocation: 'Use my location',
+  statusWeatherLabel: 'Temperature now',
+  statusNextPrayer: 'Next prayer',
+  prayerFajr: 'Fajr',
+  prayerDhuhr: 'Dhuhr',
+  prayerAsr: 'Asr',
+  prayerMaghrib: 'Maghrib',
+  prayerIsha: 'Isha',
+
+  // ---- settings ----
+  openSettings: 'Settings',
+  settingsTitle: 'Settings',
+  settingsSubtitle: 'Language, colour and reading size — saved on this device.',
+  settingsLanguage: 'Interface language',
+  settingsTheme: 'Colour theme',
+  settingsPalette: 'Palette',
+  settingsFontSize: 'Reading size',
+  settingsSaved: 'Saved on this device',
+  settingsSizeNote: 'Text scale: {percent}%',
+  paletteEmber: 'Ember',
+  paletteOcean: 'Ocean',
+  paletteForest: 'Forest',
+  paletteSand: 'Sand',
+  palettePlum: 'Plum',
+  fontSizeSmall: 'Small',
+  fontSizeNormal: 'Normal',
+  fontSizeLarge: 'Large',
+  fontSizeHuge: 'Largest',
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -954,9 +1001,62 @@ export const ar: Record<MessageKey, string> = {
   removeFromCatalogueText: '«{name}» هيتشال من الكتالوج. نزّل catalogue.json تاني عشان تنشر الشيل.',
   removedFromCatalogue: 'العنصر اتشال من الكتالوج',
   downloadOpened: 'الملف بيفتح في تاب جديد',
+
+  // ---- real sign-in ----
+  authCardTitle: 'سجّل الدخول بجوجل',
+  authCardSubtitle: 'حساب حقيقي: اسمك يظهر في التطبيق وتقدر تخرج في أي وقت.',
+  or: 'أو',
+  googleWelcome: 'تم تسجيل الدخول بجوجل',
+  demoNoteCreatesNothing: 'مساحة الزائر محفوظة في المتصفح ده بس ومش بتعمل حساب.',
+  authErrorDomain: 'تسجيل الدخول بجوجل مش مسموح من العنوان ده لسه. قول لـ Instinct وهيفعّله.',
+  authErrorPopupBlocked: 'المتصفح منع نافذة جوجل. اسمح بالنوافذ المنبثقة للموقع وجرّب تاني.',
+  authErrorCancelled: 'تم إلغاء تسجيل الدخول.',
+  authErrorNetwork: 'مش قادر أوصل لجوجل. اتأكد من الاتصال وجرّب تاني.',
+  authErrorGeneric: 'تسجيل الدخول بجوجل مكملش. جرّب تاني.',
+
+  // ---- live status strip ----
+  statusStripLabel: 'الوقت والطقس ومواقيت الصلاة',
+  statusPlaceLabel: 'المدينة',
+  statusUseLocation: 'استخدم موقعي',
+  statusWeatherLabel: 'درجة الحرارة دلوقتي',
+  statusNextPrayer: 'الصلاة القادمة',
+  prayerFajr: 'الفجر',
+  prayerDhuhr: 'الظهر',
+  prayerAsr: 'العصر',
+  prayerMaghrib: 'المغرب',
+  prayerIsha: 'العشاء',
+
+  // ---- settings ----
+  openSettings: 'الإعدادات',
+  settingsTitle: 'الإعدادات',
+  settingsSubtitle: 'اللغة واللون وحجم القراءة — محفوظة على الجهاز ده.',
+  settingsLanguage: 'لغة الواجهة',
+  settingsTheme: 'لون الواجهة',
+  settingsPalette: 'اللوحة',
+  settingsFontSize: 'حجم القراءة',
+  settingsSaved: 'محفوظ على الجهاز ده',
+  settingsSizeNote: 'مقياس النص: {percent}٪',
+  paletteEmber: 'جمري',
+  paletteOcean: 'بحري',
+  paletteForest: 'غابة',
+  paletteSand: 'رملي',
+  palettePlum: 'برقوقي',
+  fontSizeSmall: 'صغير',
+  fontSizeNormal: 'عادي',
+  fontSizeLarge: 'كبير',
+  fontSizeHuge: 'الأكبر',
 };
 
-export const messages: Record<'ar' | 'en', Record<MessageKey, string>> = { ar, en };
+export const messages = {
+  ar,
+  en,
+  ...partialLocales,
+} as Record<Locale, Partial<Record<MessageKey, string>>>;
+
+/** Look a string up in the chosen language, falling back to English. */
+export function translate(locale: Locale, key: MessageKey): string {
+  return messages[locale]?.[key] ?? en[key];
+}
 
 export function interpolate(template: string, values?: Record<string, string | number>): string {
   if (!values) return template;

@@ -1,4 +1,19 @@
-export type Locale = 'ar' | 'en';
+export type Locale =
+  | 'ar'
+  | 'en'
+  | 'fr'
+  | 'es'
+  | 'pt'
+  | 'de'
+  | 'ru'
+  | 'tr'
+  | 'ur'
+  | 'hi'
+  | 'zh'
+  | 'id';
+
+/** Five colour palettes, each working in light and dark. */
+export type Palette = 'ember' | 'ocean' | 'forest' | 'sand' | 'plum';
 export type Direction = 'rtl' | 'ltr';
 export type Theme = 'light' | 'dark' | 'contrast';
 export type FontColor = 'default' | 'blue' | 'forest' | 'plum';
@@ -67,12 +82,16 @@ export interface Settings {
   theme: Theme;
   fontScale: number;
   fontColor: FontColor;
+  palette: Palette;
 }
 
 export interface Session {
-  provider: 'demo' | 'local' | 'google' | 'microsoft' | 'yahoo' | 'apple';
+  /** google = a real Firebase account; demo = the local visitor workspace. */
+  provider: 'demo' | 'local' | 'google';
   name: string;
   email: string;
+  photoURL?: string;
+  uid?: string;
 }
 
 export interface UploadTask {
