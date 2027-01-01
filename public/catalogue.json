@@ -1,8 +1,21 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-01T00:00:00.000Z",
+  "updatedAt": "2027-01-01T18:10:00.000Z",
   "title": "مكتبة سرد",
   "items": [
+ {
+  "id": "maktaba-1.0.1",
+  "title": "maktaba-1.0.1",
+  "description": "",
+  "file": "media/maktaba-1.0.1.apk",
+  "name": "maktaba-1.0.1.apk",
+  "kind": "installer",
+  "mime": "application/vnd.android.package-archive",
+  "size": 413432,
+  "duration": null,
+  "addedAt": "2027-01-01T18:10:00.000Z",
+  "views": 0
+ },
     {
       "id": "seed-midnight-drive",
       "title": "Midnight Drive",
