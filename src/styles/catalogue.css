@@ -292,6 +292,8 @@ html[data-theme='dark'] .file-card-dead {
   color: var(--muted);
   font-size: 0.63rem;
   line-height: 1.55;
+  /* Keep the author's own line breaks in a published description. */
+  white-space: pre-line;
 }
 
 .catalogue-status {
