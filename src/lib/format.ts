@@ -1,5 +1,6 @@
 import type { Locale, MediaFile, MediaKind, CoverTone } from '../types';
 import type { MessageKey } from '../i18n';
+import { intlOf } from './locale';
 
 export function formatBytes(bytes: number, locale: Locale, t: (key: MessageKey) => string): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return `0 ${t('kilobytes')}`;
@@ -10,7 +11,7 @@ export function formatBytes(bytes: number, locale: Locale, t: (key: MessageKey) 
   ];
   const unit = units.find((candidate) => bytes >= candidate.limit) ?? units[2];
   const value = bytes / unit.divisor;
-  const formatted = new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-US', {
+  const formatted = new Intl.NumberFormat(intlOf(locale), {
     maximumFractionDigits: value >= 10 ? 1 : 2,
   }).format(value);
   return `${formatted} ${t(unit.key)}`;
@@ -19,7 +20,7 @@ export function formatBytes(bytes: number, locale: Locale, t: (key: MessageKey) 
 export function formatDateTime(iso: string, locale: Locale): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', {
+  return new Intl.DateTimeFormat(intlOf(locale), {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
@@ -28,7 +29,7 @@ export function formatDateTime(iso: string, locale: Locale): string {
 export function formatDate(iso: string, locale: Locale): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '—';
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', {
+  return new Intl.DateTimeFormat(intlOf(locale), {
     dateStyle: 'medium',
   }).format(date);
 }
@@ -62,7 +63,7 @@ export function formatDuration(seconds: number, locale: Locale, t: (key: Message
 }
 
 export function formatNumber(value: number, locale: Locale): string {
-  return new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-US').format(value);
+  return new Intl.NumberFormat(intlOf(locale)).format(value);
 }
 
 export function kindLabelKey(kind: MediaKind): MessageKey {
