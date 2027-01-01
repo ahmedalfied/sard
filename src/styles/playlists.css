@@ -170,8 +170,10 @@
 }
 
 .playlist-hero {
-  display: grid;
-  grid-template-columns: 6.7rem minmax(0, 1fr) auto;
+  /* Flex rather than a fixed three-column grid: in Arabic the action buttons
+     are wide enough to squeeze the copy column down to a sliver. */
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 1.1rem;
   padding: 1.15rem;
@@ -186,6 +188,7 @@
 .playlist-hero-mosaic {
   width: 6.7rem;
   height: 6.7rem;
+  flex: 0 0 6.7rem;
   border-radius: 1.1rem;
   gap: 2px;
 }
@@ -197,9 +200,10 @@
 
 .playlist-hero-copy {
   display: flex;
+  flex: 1 1 15rem;
   flex-direction: column;
   gap: 0.25rem;
-  min-width: 0;
+  min-width: 11rem;
 }
 
 .playlist-hero-copy h2 {
@@ -239,8 +243,10 @@
   display: flex;
   align-items: center;
   gap: 0.35rem;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   justify-content: flex-end;
+  margin-inline-start: auto;
 }
 
 .playlist-hero-actions .button {

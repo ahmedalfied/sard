@@ -349,6 +349,7 @@
 
   .filter-tabs {
     gap: 0.1rem;
+    max-width: 100%;
   }
 
   .filter-tabs button {
