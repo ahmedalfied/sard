@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { intlOf } from '../lib/locale';
 import { Check, Download, Eye, ListPlus, Pencil, Play, Trash2 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
@@ -271,7 +272,7 @@ export function AddToPlaylistDialog({
                   <span className="pick-copy">
                     <strong>{playlist.name}</strong>
                     <small>
-                      {new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-US').format(playlist.itemIds.length)}{' '}
+                      {new Intl.NumberFormat(intlOf(locale)).format(playlist.itemIds.length)}{' '}
                       {playlist.itemIds.length === 1 ? t('item') : t('items')}
                     </small>
                   </span>
@@ -411,7 +412,7 @@ export function AddFilesDialog({
         <>
           <span className="selection-count">
             {t('addFilesCount', {
-              count: new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-US').format(selected.length),
+              count: new Intl.NumberFormat(intlOf(locale)).format(selected.length),
             })}
           </span>
           <button type="button" className="button button-ghost" onClick={onClose}>
@@ -447,7 +448,7 @@ export function AddFilesDialog({
             >
               {allSelected ? t('deselectAll') : t('selectAll')}
             </button>
-            <span>{t('fileCount', { count: new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-US').format(available.length) })}</span>
+            <span>{t('fileCount', { count: new Intl.NumberFormat(intlOf(locale)).format(available.length) })}</span>
           </div>
           <ul className="file-pick-list">
             {available.map((file) => {

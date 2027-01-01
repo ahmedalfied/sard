@@ -1,4 +1,5 @@
 import { Download, SkipBack, SkipForward } from 'lucide-react';
+import { intlOf } from '../lib/locale';
 import { useApp } from '../context/AppContext';
 import { contentTitle } from '../lib/format';
 import Modal from './Modal';
@@ -39,8 +40,8 @@ export default function VideoModal() {
       description={`${t('playingFrom')} ${sourcePlaylist?.name ?? t('fromLibrary')}${
         currentIndex >= 0
           ? ` · ${t('queuePosition', {
-              current: new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-US').format(currentIndex + 1),
-              total: new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-US').format(player.queueIds.length),
+              current: new Intl.NumberFormat(intlOf(locale)).format(currentIndex + 1),
+              total: new Intl.NumberFormat(intlOf(locale)).format(player.queueIds.length),
             })}`
           : ''
       }`}

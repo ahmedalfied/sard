@@ -1,4 +1,5 @@
 import { useRef, useState, type DragEvent } from 'react';
+import { intlOf } from '../lib/locale';
 import {
   CheckCircle2,
   CloudUpload,
@@ -28,7 +29,7 @@ export default function UploadPanel() {
   };
 
   const percent = (value: number) =>
-    new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-US', {
+    new Intl.NumberFormat(intlOf(locale), {
       maximumFractionDigits: 0,
     }).format(value);
 

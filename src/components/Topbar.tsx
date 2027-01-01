@@ -85,10 +85,10 @@ export default function Topbar({ onMenu }: { onMenu: () => void }) {
               ? `${t('switchToEnglish')} — EN`
               : `${t('switchToArabic')} — عربي`
           }
-          title={locale === 'ar' ? t('switchToEnglish') : t('switchToArabic')}
+          title={t('openSettings')}
         >
           <Globe size={16} aria-hidden="true" />
-          <span>{locale === 'ar' ? 'EN' : 'عربي'}</span>
+          <span>{locale.toUpperCase()}</span>
         </button>
 
         <details className="topbar-popover" ref={notifRef}>
