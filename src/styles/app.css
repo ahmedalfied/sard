@@ -70,7 +70,7 @@
   text-transform: uppercase;
 }
 
-html[lang='ar'] .sidebar-label {
+html[dir='rtl'] .sidebar-label {
   letter-spacing: 0;
   text-transform: none;
 }
@@ -580,7 +580,7 @@ html[lang='ar'] .sidebar-label {
   letter-spacing: -0.045em;
 }
 
-html[lang='ar'] .page-heading h1 {
+html[dir='rtl'] .page-heading h1 {
   letter-spacing: -0.015em;
 }
 

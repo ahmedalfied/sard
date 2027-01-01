@@ -68,7 +68,7 @@
   text-transform: uppercase;
 }
 
-html[lang='ar'] .modal-eyebrow {
+html[dir='rtl'] .modal-eyebrow {
   letter-spacing: 0;
   text-transform: none;
 }

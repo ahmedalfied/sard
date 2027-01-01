@@ -121,7 +121,7 @@
   letter-spacing: -0.055em;
 }
 
-html[lang='ar'] .hero-copy h1 {
+html[dir='rtl'] .hero-copy h1 {
   font-size: clamp(2.9rem, 5.2vw, 4.85rem);
   line-height: 1.25;
   letter-spacing: -0.02em;
@@ -699,7 +699,7 @@ html[lang='ar'] .hero-copy h1 {
   letter-spacing: -0.04em;
 }
 
-html[lang='ar'] .section-heading h2 {
+html[dir='rtl'] .section-heading h2 {
   letter-spacing: -0.01em;
 }
 
