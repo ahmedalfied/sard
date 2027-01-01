@@ -3,6 +3,7 @@ import {
   Globe,
   Home,
   ListMusic,
+  LogIn,
   LogOut,
   UploadCloud,
   X,
@@ -10,6 +11,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { formatBytes, formatNumber, initials } from '../lib/format';
 import { PAGE_PATHS } from '../lib/routes';
+import type { MessageKey } from '../i18n';
 import type { Page } from '../types';
 import { Logo } from './brand';
 
@@ -31,7 +33,42 @@ export default function Sidebar({
   open: boolean;
   onClose: () => void;
 }) {
-  const { t, locale, page, setPage, files, playlists, session, signOut } = useApp();
+  const {
+    t,
+    locale,
+    page,
+    setPage,
+    files,
+    playlists,
+    session,
+    signOut,
+    signInWithGoogle,
+    showToast,
+  } = useApp();
+  const isVisitor = session?.provider === 'demo';
+
+  // A visitor who opened a deep link is already inside the app, so the account
+  // button starts the Google flow here instead of sending them back to the
+  // landing page to find it.
+  const handleAccountAction = async () => {
+    if (!isVisitor) {
+      signOut();
+      return;
+    }
+    const failure = await signInWithGoogle();
+    if (!failure) {
+      onClose();
+      return;
+    }
+    const messages: Record<string, MessageKey> = {
+      'unauthorized-domain': 'authErrorDomain',
+      'popup-blocked': 'authErrorPopupBlocked',
+      cancelled: 'authErrorCancelled',
+      network: 'authErrorNetwork',
+      unknown: 'authErrorGeneric',
+    };
+    showToast(t(messages[failure] ?? 'authErrorGeneric'), 'warning');
+  };
   const totalSize = files.reduce((total, file) => total + file.size, 0);
   const storagePercent = Math.min(100, (totalSize / (2 * 1024 * 1024 * 1024)) * 100);
   const displayName = session?.provider === 'demo' ? t('demoAccountLabel') : session?.name ?? '';
@@ -149,11 +186,15 @@ export default function Sidebar({
           <button
             type="button"
             className="sidebar-logout icon-button"
-            onClick={signOut}
-            aria-label={t('signOut')}
-            title={t('signOut')}
+            onClick={handleAccountAction}
+            aria-label={isVisitor ? t('landingSignIn') : t('signOut')}
+            title={isVisitor ? t('landingSignIn') : t('signOut')}
           >
-            <LogOut size={17} aria-hidden="true" />
+            {isVisitor ? (
+              <LogIn size={17} aria-hidden="true" />
+            ) : (
+              <LogOut size={17} aria-hidden="true" />
+            )}
           </button>
         </div>
       </aside>
