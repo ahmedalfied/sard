@@ -8,8 +8,17 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { messages, interpolate, type MessageKey } from '../i18n';
+import { en, interpolate, messages, translate, type MessageKey } from '../i18n';
+import { dirOf, intlOf } from '../lib/locale';
 import { seedFiles, seedPlaylists } from '../data/seed';
+import { onAuthStateChanged } from 'firebase/auth';
+import {
+  classifyAuthError,
+  firebaseAuth,
+  signInWithGoogleAccount,
+  signOutOfFirebase,
+  type AuthFailure,
+} from '../lib/firebase';
 import {
   buildCatalogue,
   fetchCatalogue,
@@ -85,6 +94,7 @@ const defaultSettings: Settings = {
   theme: 'light',
   fontScale: 1,
   fontColor: 'default',
+  palette: 'ember',
 };
 
 const themeLabelKeys: Record<Theme, MessageKey> = {
@@ -127,10 +137,14 @@ interface AppContextValue {
   setTheme: (theme: Theme) => void;
   setFontScale: (scale: number) => void;
   setFontColor: (color: FontColor) => void;
+  setPalette: (palette: Settings['palette']) => void;
+  settingsOpen: boolean;
+  setSettingsOpen: (open: boolean) => void;
   resetAccessibility: () => void;
   fontPercent: number;
   session: Session | null;
   signIn: (session: Session) => void;
+  signInWithGoogle: () => Promise<AuthFailure | null>;
   signOut: () => void;
   page: Page;
   setPage: (page: Page) => void;
@@ -212,6 +226,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   });
   const [linkStatus, setLinkStatus] = useState<Record<string, LinkStatus>>({});
   const [removed, setRemoved] = useState<Tombstones>(noTombstones);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
   const [page, setPageState] = useState<Page>(() => pageFromPath(window.location.pathname));
   const [search, setSearch] = useState('');
@@ -243,12 +258,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const locale = settings.locale;
-  const dir = locale === 'ar' ? 'rtl' : 'ltr';
+  const dir = dirOf(locale);
   const fontPercent = FONT_PERCENTS[Math.max(0, Math.min(FONT_PERCENTS.length - 1, settings.fontScale))] ?? 100;
 
   const t = useCallback(
     (key: MessageKey, vars?: Record<string, string | number>) =>
-      interpolate(messages[locale][key], vars),
+      interpolate(messages[locale]?.[key] ?? en[key], vars),
     [locale],
   );
 
@@ -257,10 +272,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
     root.lang = locale;
     root.dir = dir;
     root.dataset.theme = settings.theme;
+    root.dataset.palette = settings.palette;
     root.dataset.fontColor = settings.fontColor;
     root.style.setProperty('--font-scale', String(fontPercent / 100));
     document.title =
-      locale === 'ar' ? 'سرد — مكتبتك المتسلسلة' : 'Sard — Your sequential library';
+      locale === 'ar' || locale === 'ur'
+        ? 'سرد — مكتبتك المتسلسلة'
+        : 'Sard — Your sequential library';
     writeJSON(STORAGE.settings, settings);
   }, [dir, fontPercent, locale, settings]);
 
@@ -296,11 +314,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const setLocale = useCallback(
     (next: Locale) => {
       setSettings((current) => ({ ...current, locale: next }));
-      announce(
-        next === 'ar'
-          ? messages.ar.localeAnnounce
-          : messages.en.localeAnnounce,
-      );
+      announce(translate(next, 'localeAnnounce'));
     },
     [announce],
   );
@@ -309,8 +323,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (theme: Theme) => {
       setSettings((current) => ({ ...current, theme }));
       announce(
-        interpolate(messages[locale].themeAnnounce, {
-          theme: messages[locale][themeLabelKeys[theme]],
+        interpolate(translate(locale, 'themeAnnounce'), {
+          theme: translate(locale, themeLabelKeys[theme]),
         }),
       );
     },
@@ -322,7 +336,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const next = Math.max(0, Math.min(FONT_PERCENTS.length - 1, scale));
       const percent = FONT_PERCENTS[next];
       setSettings((current) => ({ ...current, fontScale: next }));
-      announce(interpolate(messages[locale].fontAnnounce, { percent }));
+      announce(interpolate(translate(locale, 'fontAnnounce'), { percent }));
     },
     [announce, locale],
   );
@@ -331,12 +345,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     (fontColor: FontColor) => {
       setSettings((current) => ({ ...current, fontColor }));
       announce(
-        interpolate(messages[locale].colorAnnounce, {
-          color: messages[locale][colorLabelKeys[fontColor]],
+        interpolate(translate(locale, 'colorAnnounce'), {
+          color: translate(locale, colorLabelKeys[fontColor]),
         }),
       );
     },
     [announce, locale],
+  );
+
+  const setPalette = useCallback(
+    (palette: Settings['palette']) => {
+      setSettings((current) => ({ ...current, palette }));
+    },
+    [],
   );
 
   const resetAccessibility = useCallback(() => {
@@ -346,7 +367,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       fontScale: defaultSettings.fontScale,
       fontColor: defaultSettings.fontColor,
     }));
-    announce(messages[locale].resetA11y);
+    announce(translate(locale, 'resetA11y'));
   }, [announce, locale]);
 
   const setPage = useCallback((next: Page) => {
@@ -504,6 +525,49 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Real accounts come from Firebase; a Firebase user is the source of truth.
+  useEffect(() => {
+    let unsubscribe: () => void = () => undefined;
+    try {
+      unsubscribe = onAuthStateChanged(firebaseAuth(), (user) => {
+        setSession((current) => {
+          if (user) {
+            return {
+              provider: 'google',
+              name: user.displayName || user.email?.split('@')[0] || 'Sard',
+              email: user.email ?? '',
+              photoURL: user.photoURL ?? undefined,
+              uid: user.uid,
+            };
+          }
+          return current?.provider === 'google' ? null : current;
+        });
+      });
+    } catch {
+      // Without Firebase the demo path still works.
+    }
+    return () => unsubscribe();
+  }, []);
+
+  const signInWithGoogle = useCallback(async (): Promise<AuthFailure | null> => {
+    try {
+      const user = await signInWithGoogleAccount();
+      setSession({
+        provider: 'google',
+        name: user.displayName || user.email?.split('@')[0] || 'Sard',
+        email: user.email ?? '',
+        photoURL: user.photoURL ?? undefined,
+        uid: user.uid,
+      });
+      setPageState('home');
+      window.history.replaceState({ page: 'home' }, '', PAGE_PATHS.home);
+      showToast(t('googleWelcome'), 'success');
+      return null;
+    } catch (error) {
+      return classifyAuthError(error);
+    }
+  }, [showToast, t]);
+
   const signIn = useCallback(
     (nextSession: Session) => {
       setSession(nextSession);
@@ -514,6 +578,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(() => {
+    if (session?.provider === 'google') void signOutOfFirebase();
     setSession(null);
     setSearch('');
     setPageState('home');
@@ -526,7 +591,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setPlayer({ queueIds: [], currentId: null, sourcePlaylistId: null });
     setVideoOpen(false);
     showToast(t('signedOut'), 'info');
-  }, [showToast, t]);
+  }, [session?.provider, showToast, t]);
 
   const updateUploadTask = useCallback((id: string, patch: Partial<UploadTask>) => {
     setUploads((current) =>
@@ -1184,10 +1249,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setTheme,
     setFontScale,
     setFontColor,
+    setPalette,
+    settingsOpen,
+    setSettingsOpen,
     resetAccessibility,
     fontPercent,
     session,
     signIn,
+    signInWithGoogle,
     signOut,
     page,
     setPage,
