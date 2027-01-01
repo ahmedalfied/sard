@@ -1,0 +1,308 @@
+/* =========================================================
+   Live status strip (clock, city, weather, prayer times)
+   and the real sign-in card
+   ========================================================= */
+
+.status-strip {
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.68rem;
+}
+
+.status-strip-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 1.3rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.status-strip-inner::-webkit-scrollbar {
+  display: none;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex: 0 0 auto;
+  padding: 0.12rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  white-space: nowrap;
+}
+
+.status-clock b {
+  font-size: 0.72rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.status-date {
+  color: var(--muted);
+  font-size: 0.62rem;
+}
+
+.status-place svg {
+  color: var(--muted);
+}
+
+.status-place-select {
+  max-width: 8rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.status-locate {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.status-locate:hover {
+  color: var(--accent);
+}
+
+.status-locate:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.status-weather b {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-weather svg {
+  color: var(--gold);
+}
+
+.status-prayers {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex: 0 0 auto;
+}
+
+.status-prayer {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.28rem;
+  flex: 0 0 auto;
+  padding: 0.1rem 0.42rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.status-prayer em {
+  color: var(--muted);
+  font-style: normal;
+  font-size: 0.6rem;
+}
+
+.status-prayer b {
+  font-size: 0.64rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-prayer.is-next {
+  border-color: color-mix(in srgb, var(--gold) 45%, transparent);
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+}
+
+.status-prayer.is-next em,
+.status-prayer.is-next b {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+@media (max-width: 700px) {
+  .status-strip {
+    font-size: 0.62rem;
+  }
+
+  .status-strip-inner {
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    padding: 0.3rem 0.6rem;
+    overflow-x: visible;
+  }
+
+  .status-clock b {
+    font-size: 0.68rem;
+  }
+
+  .status-prayers {
+    flex-basis: 100%;
+    gap: 0.15rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .status-prayer {
+    padding: 0.08rem 0.32rem;
+  }
+}
+
+/* ---- sign-in card ---- */
+.auth-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.auth-card-head h2 {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.auth-card-head p {
+  color: var(--muted);
+  font-size: 0.7rem;
+  line-height: 1.55;
+}
+
+.social-button-primary {
+  width: 100%;
+  justify-content: center;
+  min-height: 2.9rem;
+  font-weight: 700;
+}
+
+.auth-notice {
+  margin: 0;
+  font-size: 0.66rem;
+  line-height: 1.5;
+}
+
+/* ---- settings dialog ---- */
+.settings-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.settings-block h3 {
+  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.settings-language-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.4rem;
+}
+
+.settings-language {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.settings-language.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+
+.settings-theme-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.settings-pill {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.settings-pill.is-active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  font-weight: 700;
+}
+
+.settings-palette-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.55rem;
+}
+
+.settings-palette {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.settings-palette.is-active {
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.settings-palette-dot {
+  width: 0.85rem;
+  height: 0.85rem;
+  border-radius: 50%;
+}
+
+.palette-ember .settings-palette-dot {
+  background: #b03a1a;
+}
+
+.palette-ocean .settings-palette-dot {
+  background: #1c5f9e;
+}
+
+.palette-forest .settings-palette-dot {
+  background: #2f6b3f;
+}
+
+.palette-sand .settings-palette-dot {
+  background: #9a6a1e;
+}
+
+.palette-plum .settings-palette-dot {
+  background: #7b3f7d;
+}
+
+.settings-note {
+  margin-top: 0.4rem;
+  color: var(--muted);
+  font-size: 0.62rem;
+}

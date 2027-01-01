@@ -91,7 +91,7 @@
   text-transform: uppercase;
 }
 
-html[lang='ar'] .player-eyebrow {
+html[dir='rtl'] .player-eyebrow {
   letter-spacing: 0;
   text-transform: none;
 }
