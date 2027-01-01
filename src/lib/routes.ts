@@ -12,12 +12,14 @@ export const PAGE_PATHS: Record<Page, string> = {
   home: `${BASE_PATH}/overview`,
   files: `${BASE_PATH}/files`,
   playlists: `${BASE_PATH}/playlists`,
+  catalogue: `${BASE_PATH}/catalogue`,
 };
 
 const PATH_PAGES: Record<string, Page> = {
   '/overview': 'home',
   '/files': 'files',
   '/playlists': 'playlists',
+  '/catalogue': 'catalogue',
 };
 
 export function pageFromPath(pathname: string): Page {

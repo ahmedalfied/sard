@@ -1,4 +1,4 @@
-import type { Locale, MediaKind, CoverTone } from '../types';
+import type { Locale, MediaFile, MediaKind, CoverTone } from '../types';
 import type { MessageKey } from '../i18n';
 
 export function formatBytes(bytes: number, locale: Locale, t: (key: MessageKey) => string): string {
@@ -44,17 +44,21 @@ export function formatClock(seconds: number): string {
 export function formatDuration(seconds: number, locale: Locale, t: (key: MessageKey, vars?: Record<string, string | number>) => string): string {
   if (!Number.isFinite(seconds) || seconds <= 0) return '—';
   const total = Math.round(seconds);
+  // The unit templates already carry {count}, so the number is passed once and
+  // formatted once: "1m 30s" / "١ د ٣٠ ث".
+  const unit = (key: 'hoursShort' | 'minutesShort' | 'secondsShort', value: number) =>
+    t(key, { count: formatNumber(value, locale) });
   if (total >= 3600) {
     const hours = Math.floor(total / 3600);
     const minutes = Math.round((total % 3600) / 60);
-    return `${new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-US').format(hours)} ${t('hoursShort', { count: hours })} ${new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-US').format(minutes)} ${t('minutesShort', { count: minutes })}`;
+    return `${unit('hoursShort', hours)} ${unit('minutesShort', minutes)}`;
   }
   if (total >= 60) {
     const minutes = Math.floor(total / 60);
     const remaining = total % 60;
-    return `${new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-US').format(minutes)} ${t('minutesShort', { count: minutes })} ${new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-US').format(remaining)} ${t('secondsShort', { count: remaining })}`;
+    return `${unit('minutesShort', minutes)} ${unit('secondsShort', remaining)}`;
   }
-  return `${new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-US').format(total)} ${t('secondsShort', { count: total })}`;
+  return unit('secondsShort', total);
 }
 
 export function formatNumber(value: number, locale: Locale): string {
@@ -123,6 +127,17 @@ export function greetingKey(): 'greetingMorning' | 'greetingAfternoon' | 'greeti
   if (hour < 12) return 'greetingMorning';
   if (hour < 18) return 'greetingAfternoon';
   return 'greetingEvening';
+}
+
+/** Chip label for where a file comes from. */
+export function sourceLabelKey(source: MediaFile['source']): MessageKey {
+  const map: Record<MediaFile['source'], MessageKey> = {
+    seed: 'sample',
+    published: 'sourcePublished',
+    link: 'sourceDraft',
+    local: 'local',
+  };
+  return map[source];
 }
 
 export function isPlayable(kind: MediaKind): boolean {
