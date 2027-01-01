@@ -152,7 +152,7 @@ export function FileDetailsDialog({
           </span>
           <h3>{contentTitle(file)}</h3>
           {contentTitle(file) !== file.name && <small className="detail-filename">{file.name}</small>}
-          <p>{t(file.source === 'seed' ? 'sample' : 'local')}</p>
+          <p>{t(sourceLabelKey(file.source))}</p>
         </div>
       </div>
       {contentDescription(file) && (
