@@ -74,6 +74,13 @@ Rules that matter:
 
 The page also lists every published item with a **Check link** button, and it prints the exact JSON before you download it. Anything you uploaded from your own device stays local: only items with a real link can be published.
 
+## Accounts, languages and the live strip
+
+- **Real accounts**: Google sign-in through Firebase Authentication on the owner's `maktaba-2026` project, **Spark plan only** — no billing, no Firestore, no Storage. The browser identifiers live in `src/lib/firebase.ts` and are public by design. The site's host must be listed under **Authentication → Settings → Authorized domains** in the Firebase console, or Google sign-in answers `auth/unauthorized-domain` (the app shows that in plain words instead of failing silently). Visitors can still browse the published catalogue without an account; the visitor workspace stays in the browser and creates nothing.
+- **Twelve interface languages** (`src/lib/locale.ts`, `src/i18n-locales.ts`): Arabic and English are complete; the other ten cover the interface a visitor reads and fall back to English for the rest. Each language carries its own direction, so Arabic and Urdu switch the layout to RTL.
+- **Five colour palettes × light/dark** (`html[data-palette]` in `src/styles/base.css`) plus the contrast theme, and reading sizes, all saved per device. Settings live in the dialog opened from the language button or the accessibility dock.
+- **Live strip** under the welcome message: clock, localised date, city, temperature and prayer times. Weather comes from Open-Meteo, prayer times from Al-Adhan, both free and key-less. The city follows the browser location when allowed and otherwise stays Cairo; the picker changes it.
+
 ## Tech stack
 
 - React 19 + TypeScript
