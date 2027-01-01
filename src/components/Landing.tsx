@@ -1,29 +1,23 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState } from 'react';
 import {
   ArrowRight,
   Check,
   CheckCircle2,
-  Eye,
-  EyeOff,
   Globe,
   Headphones,
   Layers3,
   Languages,
   ListMusic,
-  Lock,
-  Mail,
   Play,
   Plus,
   ShieldCheck,
   Sparkles,
-  User,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { Logo, GoogleIcon, MicrosoftIcon, YahooIcon, AppleIcon } from './brand';
+import { Logo, GoogleIcon } from './brand';
 import WelcomeBar from './WelcomeBar';
+import StatusStrip from './StatusStrip';
 import type { Session } from '../types';
-
-type AuthMode = 'signin' | 'signup';
 
 export default function Landing() {
   const {
@@ -31,25 +25,20 @@ export default function Landing() {
     locale,
     setLocale,
     signIn,
+    signInWithGoogle,
+    setSettingsOpen,
     showToast,
     announce,
     setPage,
   } = useApp();
-  const [mode, setMode] = useState<AuthMode>('signin');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string }>({});
-  const [submitting, setSubmitting] = useState(false);
-  const [providerBusy, setProviderBusy] = useState<string | null>(null);
-  const formId = useId();
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [authNotice, setAuthNotice] = useState('');
   const authRef = useRef<HTMLElement>(null);
 
   const scrollToAuth = () => {
     authRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     window.setTimeout(() => {
-      document.getElementById(`${formId}-email`)?.focus();
+      authRef.current?.querySelector<HTMLButtonElement>('.social-button-primary')?.focus();
     }, 500);
   };
 
@@ -69,60 +58,26 @@ export default function Landing() {
     );
   };
 
-  const handleProvider = (provider: 'google' | 'microsoft' | 'yahoo' | 'apple') => {
-    const labels = {
-      google: 'Google',
-      microsoft: 'Microsoft',
-      yahoo: 'Yahoo',
-      apple: 'Apple',
+  const handleGoogle = async () => {
+    setAuthNotice('');
+    setGoogleBusy(true);
+    const failure = await signInWithGoogle();
+    setGoogleBusy(false);
+    if (!failure) return;
+    const messages: Record<string, string> = {
+      'unauthorized-domain': t('authErrorDomain'),
+      'popup-blocked': t('authErrorPopupBlocked'),
+      cancelled: t('authErrorCancelled'),
+      network: t('authErrorNetwork'),
+      unknown: t('authErrorGeneric'),
     };
-    setProviderBusy(provider);
-    window.setTimeout(() => {
-      setProviderBusy(null);
-      enter(
-        {
-          provider,
-          name: labels[provider],
-          email: `demo@${provider}.example`,
-        },
-        t('providerSuccess'),
-      );
-    }, 650);
-  };
-
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    const nextErrors: typeof errors = {};
-    const trimmedEmail = email.trim();
-    const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail);
-    if (mode === 'signup' && name.trim().length < 2) nextErrors.name = t('authErrorName');
-    if (!validEmail) nextErrors.email = t('authErrorEmail');
-    if (password.length < 8) nextErrors.password = t('authErrorPassword');
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) {
-      announce(t('authErrorInvalid'));
-      return;
-    }
-    setSubmitting(true);
-    window.setTimeout(() => {
-      setSubmitting(false);
-      enter(
-        {
-          provider: 'local',
-          name:
-            mode === 'signup'
-              ? name.trim()
-              : trimmedEmail.split('@')[0] || t('memberName'),
-          email: trimmedEmail,
-        },
-        mode === 'signup' ? t('signupSuccess') : t('loginSuccess'),
-      );
-    }, 700);
+    setAuthNotice(messages[failure] ?? t('authErrorGeneric'));
   };
 
   return (
     <div className="landing" id="top">
       <WelcomeBar />
+      <StatusStrip />
       <header className="landing-header">
         <div className="container header-inner">
           <a
@@ -145,7 +100,7 @@ export default function Landing() {
             <button
               type="button"
               className="language-pill"
-              onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
+              onClick={() => setSettingsOpen(true)}
               aria-label={
                 locale === 'ar'
                   ? `${t('switchToEnglish')} — EN`
@@ -153,7 +108,7 @@ export default function Landing() {
               }
             >
               <Globe size={16} aria-hidden="true" />
-              <span>{locale === 'ar' ? 'EN' : 'عربي'}</span>
+              <span>{locale.toUpperCase()}</span>
             </button>
             <button type="button" className="button button-ghost header-signin" onClick={scrollToAuth}>
               {t('landingSignIn')}
@@ -439,195 +394,38 @@ export default function Landing() {
             </aside>
 
             <div className="auth-card">
-              <div className="auth-tabs" role="tablist" aria-label={t('authEyebrow')}>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === 'signin'}
-                  className={mode === 'signin' ? 'is-active' : ''}
-                  onClick={() => {
-                    setMode('signin');
-                    setErrors({});
-                  }}
-                >
-                  {t('signInTab')}
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === 'signup'}
-                  className={mode === 'signup' ? 'is-active' : ''}
-                  onClick={() => {
-                    setMode('signup');
-                    setErrors({});
-                  }}
-                >
-                  {t('signUpTab')}
-                </button>
+              <div className="auth-card-head">
+                <h2>{t('authCardTitle')}</h2>
+                <p>{t('authCardSubtitle')}</p>
               </div>
 
-              <div className="social-block">
-                <span className="social-label" id="social-label">
-                  {t('orContinue')}
-                </span>
-                <div className="social-grid" role="group" aria-labelledby="social-label">
-                  <button
-                    type="button"
-                    className="social-button"
-                    onClick={() => handleProvider('google')}
-                    disabled={providerBusy !== null}
-                  >
-                    <GoogleIcon />
-                    <span>{t('continueGoogle')}</span>
-                    {providerBusy === 'google' && <i className="button-spinner" aria-hidden="true" />}
-                  </button>
-                  <button
-                    type="button"
-                    className="social-button"
-                    onClick={() => handleProvider('microsoft')}
-                    disabled={providerBusy !== null}
-                  >
-                    <MicrosoftIcon />
-                    <span>{t('continueMicrosoft')}</span>
-                    {providerBusy === 'microsoft' && <i className="button-spinner" aria-hidden="true" />}
-                  </button>
-                  <button
-                    type="button"
-                    className="social-button"
-                    onClick={() => handleProvider('yahoo')}
-                    disabled={providerBusy !== null}
-                  >
-                    <YahooIcon />
-                    <span>{t('continueYahoo')}</span>
-                    {providerBusy === 'yahoo' && <i className="button-spinner" aria-hidden="true" />}
-                  </button>
-                  <button
-                    type="button"
-                    className="social-button"
-                    onClick={() => handleProvider('apple')}
-                    disabled={providerBusy !== null}
-                  >
-                    <AppleIcon />
-                    <span>{t('continueApple')}</span>
-                    {providerBusy === 'apple' && <i className="button-spinner" aria-hidden="true" />}
-                  </button>
-                </div>
-              </div>
+              <button
+                type="button"
+                className="social-button social-button-primary"
+                onClick={() => void handleGoogle()}
+                disabled={googleBusy}
+              >
+                <GoogleIcon />
+                <span>{t('continueGoogle')}</span>
+                {googleBusy && <i className="button-spinner" aria-hidden="true" />}
+              </button>
+              {authNotice && (
+                <p className="field-error auth-notice" role="alert">
+                  {authNotice}
+                </p>
+              )}
 
               <div className="auth-divider">
                 <span />
-                <em>{mode === 'signin' ? t('signInTab') : t('signUpTab')}</em>
+                <em>{t('or')}</em>
                 <span />
               </div>
-
-              <form className="auth-form" onSubmit={handleSubmit} noValidate>
-                {mode === 'signup' && (
-                  <div className="field">
-                    <label htmlFor={`${formId}-name`}>{t('fullName')}</label>
-                    <div className={`input-wrap${errors.name ? ' has-error' : ''}`}>
-                      <User size={17} aria-hidden="true" />
-                      <input
-                        id={`${formId}-name`}
-                        type="text"
-                        autoComplete="name"
-                        value={name}
-                        onChange={(event) => setName(event.target.value)}
-                        aria-invalid={Boolean(errors.name)}
-                        aria-describedby={errors.name ? `${formId}-name-error` : undefined}
-                        placeholder={t('fullName')}
-                      />
-                    </div>
-                    {errors.name && (
-                      <p className="field-error" id={`${formId}-name-error`} role="alert">
-                        {errors.name}
-                      </p>
-                    )}
-                  </div>
-                )}
-
-                <div className="field">
-                  <label htmlFor={`${formId}-email`}>{t('email')}</label>
-                  <div className={`input-wrap${errors.email ? ' has-error' : ''}`}>
-                    <Mail size={17} aria-hidden="true" />
-                    <input
-                      id={`${formId}-email`}
-                      type="email"
-                      autoComplete="email"
-                      inputMode="email"
-                      dir="ltr"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      aria-invalid={Boolean(errors.email)}
-                      aria-describedby={errors.email ? `${formId}-email-error` : undefined}
-                      placeholder="you@example.com"
-                    />
-                  </div>
-                  {errors.email && (
-                    <p className="field-error" id={`${formId}-email-error`} role="alert">
-                      {errors.email}
-                    </p>
-                  )}
-                </div>
-
-                <div className="field">
-                  <label htmlFor={`${formId}-password`}>{t('password')}</label>
-                  <div className={`input-wrap${errors.password ? ' has-error' : ''}`}>
-                    <Lock size={17} aria-hidden="true" />
-                    <input
-                      id={`${formId}-password`}
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                      dir="ltr"
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      aria-invalid={Boolean(errors.password)}
-                      aria-describedby={`${formId}-password-hint${errors.password ? ` ${formId}-password-error` : ''}`}
-                      placeholder="••••••••"
-                    />
-                    <button
-                      type="button"
-                      className="password-toggle"
-                      onClick={() => setShowPassword((current) => !current)}
-                      aria-label={showPassword ? t('hidePassword') : t('showPassword')}
-                    >
-                      {showPassword ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
-                    </button>
-                  </div>
-                  <p className="field-hint" id={`${formId}-password-hint`}>
-                    {t('passwordHint')}
-                  </p>
-                  {errors.password && (
-                    <p className="field-error" id={`${formId}-password-error`} role="alert">
-                      {errors.password}
-                    </p>
-                  )}
-                </div>
-
-                <button type="submit" className="button button-primary auth-submit" disabled={submitting}>
-                  {submitting ? <span className="button-spinner" aria-hidden="true" /> : null}
-                  {mode === 'signin' ? t('signInButton') : t('signUpButton')}
-                  {!submitting && <ArrowRight size={17} className="icon-flip-rtl" aria-hidden="true" />}
-                </button>
-              </form>
 
               <button type="button" className="demo-button" onClick={handleDemo}>
                 <Play size={15} fill="currentColor" aria-hidden="true" />
                 <span>{t('demoButton')}</span>
               </button>
-              <p className="demo-note">{t('demoNote')}</p>
-
-              <p className="auth-switch">
-                {mode === 'signin' ? t('noAccount') : t('haveAccount')}{' '}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode(mode === 'signin' ? 'signup' : 'signin');
-                    setErrors({});
-                  }}
-                >
-                  {mode === 'signin' ? t('createAccountLink') : t('signInLink')}
-                </button>
-              </p>
+              <p className="demo-note">{t('demoNoteCreatesNothing')}</p>
               <p className="auth-terms">{t('terms')}</p>
             </div>
           </div>
@@ -640,10 +438,10 @@ export default function Landing() {
           <p>© 2026 Sard · {t('brandTagline')}</p>
           <button
             type="button"
-            onClick={() => setLocale(locale === 'ar' ? 'en' : 'ar')}
+            onClick={() => setSettingsOpen(true)}
             className="footer-link"
           >
-            {locale === 'ar' ? 'English' : 'العربية'}
+            {locale.toUpperCase()}
           </button>
         </div>
       </footer>

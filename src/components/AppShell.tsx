@@ -4,6 +4,7 @@ import { useApp } from '../context/AppContext';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import WelcomeBar from './WelcomeBar';
+import StatusStrip from './StatusStrip';
 import Overview from './Overview';
 import FilesPage from './FilesPage';
 import PlaylistsPage from './PlaylistsPage';
@@ -45,6 +46,7 @@ export default function AppShell() {
       <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="app-frame">
         <WelcomeBar />
+        <StatusStrip />
         <Topbar onMenu={() => setSidebarOpen(true)} />
         {session?.provider === 'demo' && demoBannerOpen && (
           <div className="demo-banner">
