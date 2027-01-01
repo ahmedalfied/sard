@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-01T00:00:00.000Z",
+  "title": "مكتبة سرد",
+  "items": [
+    {
+      "id": "seed-midnight-drive",
+      "title": "Midnight Drive",
+      "description": "A warm late-night instrumental for focus and long drives.",
+      "file": "media/midnight-drive.wav",
+      "name": "Midnight Drive.wav",
+      "kind": "audio",
+      "mime": "audio/wav",
+      "size": 5644844,
+      "duration": 32,
+      "cover": "ember",
+      "addedAt": "2026-11-30T21:18:00.000Z",
+      "views": 248,
+      "demo": true
+    },
+    {
+      "id": "seed-soft-focus",
+      "title": "Soft Focus",
+      "description": "A gentle ambient loop for deep work and calm reading.",
+      "file": "media/soft-focus.wav",
+      "name": "Soft Focus.wav",
+      "kind": "audio",
+      "mime": "audio/wav",
+      "size": 4939244,
+      "duration": 28,
+      "cover": "ocean",
+      "addedAt": "2026-11-29T08:05:00.000Z",
+      "views": 193,
+      "demo": true
+    },
+    {
+      "id": "seed-flower-study",
+      "title": "Flower Study",
+      "description": "A short visual study of light, petals and quiet movement.",
+      "file": "media/flower-study.mp4",
+      "name": "Flower Study.mp4",
+      "kind": "video",
+      "mime": "video/mp4",
+      "size": 1128375,
+      "duration": 30,
+      "cover": "forest",
+      "addedAt": "2026-11-27T16:42:00.000Z",
+      "views": 412,
+      "demo": true
+    },
+    {
+      "id": "seed-desktop",
+      "title": "Sard Desktop 2.4.1",
+      "description": "Windows desktop installer for the latest Sard release.",
+      "file": "media/sard-desktop-2.4.1.exe",
+      "name": "Sard Desktop 2.4.1.exe",
+      "kind": "installer",
+      "mime": "application/x-msdownload",
+      "size": 7759462,
+      "duration": null,
+      "cover": "ink",
+      "addedAt": "2026-11-25T11:30:00.000Z",
+      "views": 86,
+      "demo": true
+    },
+    {
+      "id": "seed-mobile",
+      "title": "Sard Mobile 2.4.1",
+      "description": "Android build with offline libraries and auto-next.",
+      "file": "media/sard-mobile-2.4.1.apk",
+      "name": "Sard Mobile 2.4.1.apk",
+      "kind": "installer",
+      "mime": "application/vnd.android.package-archive",
+      "size": 4404019,
+      "duration": null,
+      "cover": "sand",
+      "addedAt": "2026-11-25T11:24:00.000Z",
+      "views": 134,
+      "demo": true
+    },
+    {
+      "id": "seed-brand-kit",
+      "title": "Brand Kit 2026",
+      "description": "Logos, colour tokens and press-ready assets in one archive.",
+      "file": "media/press-photos.zip",
+      "name": "Brand Kit 2026.zip",
+      "kind": "archive",
+      "mime": "application/zip",
+      "size": 2202010,
+      "duration": null,
+      "cover": "plum",
+      "addedAt": "2026-11-23T14:12:00.000Z",
+      "views": 301,
+      "demo": true
+    },
+    {
+      "id": "seed-project-archive",
+      "title": "Project Archive",
+      "description": "Source files and notes from the first Sard prototype.",
+      "file": "media/project-archive.7z",
+      "name": "Project Archive.7z",
+      "kind": "archive",
+      "mime": "application/x-7z-compressed",
+      "size": 3774874,
+      "duration": null,
+      "cover": "ocean",
+      "addedAt": "2026-11-20T18:46:00.000Z",
+      "views": 97,
+      "demo": true
+    },
+    {
+      "id": "seed-night-notes",
+      "title": "Night Notes",
+      "description": "A soft nocturnal sketch recorded after midnight.",
+      "file": "media/night-notes.wav",
+      "name": "Night Notes.wav",
+      "kind": "audio",
+      "mime": "audio/wav",
+      "size": 3880844,
+      "duration": 22,
+      "cover": "plum",
+      "addedAt": "2026-11-18T23:10:00.000Z",
+      "views": 176,
+      "demo": true
+    },
+    {
+      "id": "seed-press-photos",
+      "title": "Press Photos",
+      "description": "High-resolution product photos for articles and reviews.",
+      "file": "media/press-photos.zip",
+      "name": "Press Photos.zip",
+      "kind": "archive",
+      "mime": "application/zip",
+      "size": 2202010,
+      "duration": null,
+      "cover": "forest",
+      "addedAt": "2026-11-14T09:22:00.000Z",
+      "views": 58,
+      "demo": true
+    },
+    {
+      "id": "seed-msi",
+      "title": "Sard Windows Installer",
+      "description": "MSI package for managed Windows installations.",
+      "file": "media/sard-desktop-2.4.1.exe",
+      "name": "Sard Windows Installer.msi",
+      "kind": "installer",
+      "mime": "application/x-msi",
+      "size": 6291456,
+      "duration": null,
+      "cover": "sand",
+      "addedAt": "2026-11-09T12:02:00.000Z",
+      "views": 41,
+      "demo": true
+    }
+  ],
+  "libraries": [
+    {
+      "id": "playlist-focus",
+      "name": "Focus Flow",
+      "description": "Deep-work sounds followed by a calm visual reset.",
+      "items": [
+        "seed-midnight-drive",
+        "seed-soft-focus",
+        "seed-flower-study"
+      ],
+      "views": 520,
+      "createdAt": "2026-11-22T10:00:00.000Z",
+      "updatedAt": "2026-11-30T21:20:00.000Z"
+    },
+    {
+      "id": "playlist-release",
+      "name": "Release Day",
+      "description": "Everything we need before a product launch.",
+      "items": [
+        "seed-desktop",
+        "seed-mobile",
+        "seed-flower-study",
+        "seed-brand-kit"
+      ],
+      "views": 287,
+      "createdAt": "2026-11-19T08:15:00.000Z",
+      "updatedAt": "2026-11-25T11:32:00.000Z"
+    },
+    {
+      "id": "playlist-night",
+      "name": "Night Mode",
+      "description": "Low light, low tempo, no interruptions.",
+      "items": [
+        "seed-night-notes",
+        "seed-midnight-drive",
+        "seed-project-archive"
+      ],
+      "views": 194,
+      "createdAt": "2026-11-12T20:35:00.000Z",
+      "updatedAt": "2026-11-27T22:06:00.000Z"
+    }
+  ]
+}

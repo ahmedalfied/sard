@@ -21,7 +21,58 @@ The name comes from the Arabic word for narration or sequence — “Your files,
 - **Accessible media playback** — persistent audio player with seek and volume controls, an accessible video dialog, keyboard focus handling, and descriptive labels.
 - **Reading comfort controls** — fixed accessibility dock with six font sizes, light/dark/high-contrast themes, four text colors, and a one-click reset.
 - **Screen-reader support** — semantic landmarks, skiplink, labeled controls, live announcements, visible focus styles, and reduced-motion support.
-- **Local-first demo** — metadata and settings persist in `localStorage`; uploaded blobs persist in IndexedDB. No account, server, or file ever leaves the browser.
+- **Published catalogue** — `public/catalogue.json` is the shared library every visitor loads, so the site shows real content instead of an empty browser. Files can live on any free host (Top4Top, Internet Archive, any direct mp3/mp4/pdf link); the catalogue only stores their links.
+- **Local-first working copy** — your own uploads, edits and drafts stay in `localStorage` and IndexedDB until you publish them by downloading the catalogue and committing it.
+
+## Publishing content
+
+Everything a visitor sees comes from **`public/catalogue.json`**. It is plain JSON in the repository, it is fetched when the site loads, and it needs no server or account.
+
+```json
+{
+  "version": 1,
+  "updatedAt": "2027-01-01T00:00:00.000Z",
+  "title": "مكتبة سرد",
+  "items": [
+    {
+      "id": "episode-01",
+      "title": "الحلقة الأولى",
+      "description": "شرح قصير يظهر تحت العنوان",
+      "file": "https://example.com/episode-01.mp3",
+      "kind": "audio",
+      "duration": 1830,
+      "size": 44040192,
+      "cover": "ember",
+      "addedAt": "2027-01-01T00:00:00.000Z"
+    }
+  ],
+  "libraries": [
+    {
+      "id": "series-01",
+      "name": "السلسلة الأولى",
+      "description": "تسلسل من الحلقات",
+      "items": ["episode-01"],
+      "createdAt": "2027-01-01T00:00:00.000Z"
+    }
+  ]
+}
+```
+
+Rules that matter:
+
+- `file` is either a **full URL** (Top4Top, Internet Archive, any direct file link) or a **path inside `public/`** such as `media/episode-01.mp3`.
+- `id` must be unique. Everything else is optional: `kind` (audio/video/installer/archive/other) and `mime` are guessed from the file extension when missing, `size` may be `0`, and `addedAt` defaults to the publish time.
+- `libraries` is what the Playlists page calls a library; `items` is the ordered list of item ids.
+- Free hosts delete files. Top4Top keeps a file for **365 days**, so the app shows an estimated expiry date for any `top4top` link, and a dead link is reported on the card, in the item details and on the publish page.
+
+### Publish from inside the app
+
+1. Sign in and open **النشر / Publish** in the sidebar.
+2. Upload the file to your host (Top4Top, Internet Archive…) and copy its **direct** link.
+3. Paste the link, give it a title and a library, and press **أضف للكتالوج**.
+4. Press **تنزيل catalogue.json** and commit the downloaded file to `public/catalogue.json`.
+
+The page also lists every published item with a **Check link** button, and it prints the exact JSON before you download it. Anything you uploaded from your own device stays local: only items with a real link can be published.
 
 ## Tech stack
 
