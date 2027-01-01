@@ -391,12 +391,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (session && isLandingPath(window.location.pathname)) {
       window.history.replaceState({ page: 'home' }, '', PAGE_PATHS.home);
+      return;
     }
     if (!session && !isLandingPath(window.location.pathname)) {
-      window.history.replaceState({}, '', LANDING_PATH);
-      setPageState('home');
+      // A shared deep link (the published catalogue, for example) opens in the
+      // local visitor workspace instead of bouncing back to the landing page,
+      // so visitors can read the catalogue without an account.
+      setSession({ provider: 'demo', name: t('demoAccountLabel'), email: 'demo@sard.local' });
+      setPageState(pageFromPath(window.location.pathname));
     }
-  }, [session]);
+  }, [session, t]);
 
   useEffect(() => {
     let active = true;
