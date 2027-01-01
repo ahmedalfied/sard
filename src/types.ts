@@ -4,7 +4,19 @@ export type Theme = 'light' | 'dark' | 'contrast';
 export type FontColor = 'default' | 'blue' | 'forest' | 'plum';
 export type MediaKind = 'audio' | 'video' | 'installer' | 'archive' | 'other';
 export type CoverTone = 'ember' | 'ocean' | 'forest' | 'sand' | 'plum' | 'ink';
-export type Page = 'home' | 'files' | 'playlists';
+export type Page = 'home' | 'files' | 'playlists' | 'catalogue';
+
+/**
+ * Where a file came from:
+ * - seed      an example shipped with the site (catalogue entry marked demo)
+ * - published it is in public/catalogue.json, so every visitor sees it
+ * - link      added here from a direct link, waiting to be published
+ * - local     uploaded from this device only (IndexedDB, never leaves it)
+ */
+export type MediaSource = 'seed' | 'published' | 'link' | 'local';
+
+/** Result of probing whether an external file link still answers. */
+export type LinkStatus = 'unknown' | 'checking' | 'ok' | 'dead';
 
 export interface MediaFile {
   id: string;
@@ -14,7 +26,7 @@ export interface MediaFile {
   kind: MediaKind;
   uploadedAt: string;
   url: string;
-  source: 'seed' | 'local';
+  source: MediaSource;
   cover: CoverTone;
   duration?: number;
   /** Friendly title shown to visitors. Falls back to the original file name. */
