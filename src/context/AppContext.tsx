@@ -10,6 +10,17 @@ import {
 } from 'react';
 import { messages, interpolate, type MessageKey } from '../i18n';
 import { seedFiles, seedPlaylists } from '../data/seed';
+import {
+  buildCatalogue,
+  fetchCatalogue,
+  fileNameFromUrl,
+  isExternalUrl,
+  kindFromUrl,
+  mimeFromUrl,
+  newLinkId,
+  resolveUrl,
+  serializeCatalogue,
+} from '../lib/catalogue';
 import { deleteLocalFile, getLocalFile, putLocalFile } from '../lib/db';
 import { isLandingPath, LANDING_PATH, PAGE_PATHS, pageFromPath } from '../lib/routes';
 import { FONT_PERCENTS } from './constants';
@@ -23,6 +34,7 @@ import {
 } from '../lib/format';
 import type {
   FontColor,
+  LinkStatus,
   Locale,
   MediaFile,
   Page,
@@ -43,7 +55,30 @@ const STORAGE = {
   files: 'sard.files.v1',
   playlists: 'sard.playlists.v1',
   volume: 'sard.volume.v1',
+  removed: 'sard.removed.v1',
 };
+
+interface Tombstones {
+  files: string[];
+  playlists: string[];
+}
+
+const noTombstones: Tombstones = { files: [], playlists: [] };
+
+export interface CatalogueState {
+  /** ready = catalogue.json loaded, fallback = the built-in samples are showing. */
+  status: 'loading' | 'ready' | 'fallback';
+  updatedAt: string;
+  title: string;
+}
+
+export interface LinkDraft {
+  url: string;
+  title?: string;
+  description?: string;
+  image?: string;
+  playlistId?: string;
+}
 
 const defaultSettings: Settings = {
   locale: 'ar',
@@ -121,6 +156,15 @@ interface AppContextValue {
   ) => void;
   deletePlaylist: (id: string) => void;
   registerView: (kind: 'file' | 'playlist', id: string) => void;
+  catalogue: CatalogueState;
+  reloadCatalogue: () => Promise<void>;
+  linkStatus: Record<string, LinkStatus>;
+  checkLink: (id: string) => Promise<void>;
+  markLinkDead: (id: string) => void;
+  addLinkItem: (draft: LinkDraft) => MediaFile | null;
+  catalogueJson: () => string;
+  downloadCatalogue: () => void;
+  copyCatalogue: () => Promise<boolean>;
   addFilesToPlaylist: (playlistId: string, fileIds: string[]) => void;
   removeFromPlaylist: (playlistId: string, fileId: string) => void;
   movePlaylistItem: (playlistId: string, from: number, to: number) => void;
@@ -161,6 +205,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [files, setFiles] = useState<MediaFile[]>(seedFiles);
   const [playlists, setPlaylists] = useState<Playlist[]>(seedPlaylists);
   const [uploads, setUploads] = useState<UploadTask[]>([]);
+  const [catalogue, setCatalogue] = useState<CatalogueState>({
+    status: 'loading',
+    updatedAt: '',
+    title: '',
+  });
+  const [linkStatus, setLinkStatus] = useState<Record<string, LinkStatus>>({});
+  const [removed, setRemoved] = useState<Tombstones>(noTombstones);
+  const [reloadToken, setReloadToken] = useState(0);
   const [page, setPageState] = useState<Page>(() => pageFromPath(window.location.pathname));
   const [search, setSearch] = useState('');
   const [hydrated, setHydrated] = useState(false);
@@ -185,6 +237,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const viewedItems = useRef<Set<string>>(new Set());
   const toastTimer = useRef<number | null>(null);
   const announceTimer = useRef<number | null>(null);
+  const toastRef = useRef<(message: string, tone?: ToastState['tone']) => void>(() => undefined);
+  const tRef = useRef<(key: MessageKey, vars?: Record<string, string | number>) => string>(
+    () => '',
+  );
 
   const locale = settings.locale;
   const dir = locale === 'ar' ? 'rtl' : 'ltr';
@@ -228,6 +284,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(null), 4600);
   }, [announce]);
+
+  toastRef.current = showToast;
+  tRef.current = t;
 
   const dismissToast = useCallback(() => {
     setToast(null);
@@ -322,46 +381,95 @@ export function AppProvider({ children }: { children: ReactNode }) {
     let active = true;
 
     async function hydrate() {
-      let nextFiles = seedFiles;
-      let playedStoredFiles = false;
-      const storedFiles = readJSON<MediaFile[] | null>(STORAGE.files, null);
-      if (storedFiles) {
-        playedStoredFiles = true;
-        const resolved: MediaFile[] = [];
-        for (const stored of storedFiles) {
-          if (stored.source === 'seed') {
-            const seed = seedFiles.find((candidate) => candidate.id === stored.id);
-            if (seed) resolved.push({ ...seed, ...stored, url: seed.url });
-          } else {
-            try {
-              const blob = await getLocalFile(stored.id);
-              if (blob) {
-                const url = URL.createObjectURL(blob);
-                objectUrls.current.add(url);
-                resolved.push({ ...stored, url });
-              }
-            } catch {
-              // Skip files whose local blob is gone.
-            }
-          }
+      // The published catalogue is the base library for everyone; the bundled
+      // samples are only a fallback for a first run or a missing file.
+      const published = await fetchCatalogue();
+      const baseFiles = published && published.files.length > 0 ? published.files : seedFiles;
+      const basePlaylists =
+        published && published.playlists.length > 0 ? published.playlists : seedPlaylists;
+
+      const tombstones = readJSON<Tombstones>(STORAGE.removed, noTombstones);
+      const deletedFiles = new Set(tombstones.files ?? []);
+      const deletedPlaylists = new Set(tombstones.playlists ?? []);
+
+      const storedFiles = readJSON<MediaFile[] | null>(STORAGE.files, null) ?? [];
+      const storedById = new Map(storedFiles.map((stored) => [stored.id, stored]));
+
+      const localFiles: MediaFile[] = [];
+      for (const stored of storedFiles) {
+        if (stored.source !== 'local') continue;
+        try {
+          const blob = await getLocalFile(stored.id);
+          if (!blob) continue;
+          const url = URL.createObjectURL(blob);
+          objectUrls.current.add(url);
+          localFiles.push({ ...stored, url });
+        } catch {
+          // Skip files whose local blob is gone.
         }
-        nextFiles = resolved;
       }
+
+      const publishedFiles = baseFiles
+        .filter((file) => !deletedFiles.has(file.id))
+        .map((base) => {
+          const stored = storedById.get(base.id);
+          if (!stored || stored.source === 'local') return base;
+          return {
+            ...base,
+            title: stored.title ?? base.title,
+            description: stored.description ?? base.description,
+            image: stored.image ?? base.image,
+            views: stored.views ?? base.views,
+          };
+        });
+
+      const draftedFiles = storedFiles.filter(
+        (stored) =>
+          stored.source === 'link' &&
+          !deletedFiles.has(stored.id) &&
+          !baseFiles.some((base) => base.id === stored.id),
+      );
+
+      const nextFiles = [...localFiles, ...draftedFiles, ...publishedFiles];
 
       const storedPlaylists = readJSON<Playlist[] | null>(STORAGE.playlists, null);
-      let nextPlaylists = (storedPlaylists ?? seedPlaylists).map((playlist) => {
-        const seed = seedPlaylists.find((candidate) => candidate.id === playlist.id);
-        return seed ? { ...seed, ...playlist } : playlist;
-      });
-      if (playedStoredFiles) {
-        const ids = new Set(nextFiles.map((file) => file.id));
-        nextPlaylists = nextPlaylists.map((playlist) => ({
-          ...playlist,
-          itemIds: playlist.itemIds.filter((id) => ids.has(id)),
-        }));
+      let nextPlaylists: Playlist[];
+      if (storedPlaylists) {
+        const storedPlaylistIds = new Set(storedPlaylists.map((playlist) => playlist.id));
+        const edited = storedPlaylists.map((playlist) => {
+          const base = basePlaylists.find((candidate) => candidate.id === playlist.id);
+          if (!base) return playlist;
+          return {
+            ...base,
+            name: playlist.name || base.name,
+            description: playlist.description ?? base.description,
+            image: playlist.image ?? base.image,
+            itemIds: playlist.itemIds,
+            views: playlist.views ?? base.views,
+          };
+        });
+        // Libraries added to the catalogue since this device last saved still show up.
+        const added = basePlaylists.filter(
+          (base) => !storedPlaylistIds.has(base.id) && !deletedPlaylists.has(base.id),
+        );
+        nextPlaylists = [...edited, ...added];
+      } else {
+        nextPlaylists = basePlaylists.filter((playlist) => !deletedPlaylists.has(playlist.id));
       }
 
+      const fileIds = new Set(nextFiles.map((file) => file.id));
+      nextPlaylists = nextPlaylists.map((playlist) => ({
+        ...playlist,
+        itemIds: playlist.itemIds.filter((id) => fileIds.has(id)),
+      }));
+
       if (!active) return;
+      setRemoved({ files: [...deletedFiles], playlists: [...deletedPlaylists] });
+      setCatalogue({
+        status: published ? 'ready' : 'fallback',
+        updatedAt: published?.updatedAt ?? '',
+        title: published?.title ?? '',
+      });
       setFiles(nextFiles);
       setPlaylists(nextPlaylists);
       setHydrated(true);
@@ -371,16 +479,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadToken]);
 
   useEffect(() => {
     if (!hydrated) return;
+    // Object URLs die with the page, so local blobs are restored from IndexedDB
+    // instead; every other file keeps its real link.
     writeJSON(
       STORAGE.files,
-      files.map(({ url: _url, ...rest }) => rest),
+      files.map((file) =>
+        file.source === 'local' ? { ...file, url: '' } : file,
+      ),
     );
     writeJSON(STORAGE.playlists, playlists);
-  }, [files, hydrated, playlists]);
+    writeJSON(STORAGE.removed, removed);
+  }, [files, hydrated, playlists, removed]);
 
   useEffect(() => {
     return () => {
@@ -408,6 +521,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.removeAttribute('src');
+      delete audioRef.current.dataset.fileId;
     }
     setPlayer({ queueIds: [], currentId: null, sourcePlaylistId: null });
     setVideoOpen(false);
@@ -558,6 +672,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.removeAttribute('src');
+      delete audioRef.current.dataset.fileId;
       audioRef.current.load();
     }
     setPlayer({ queueIds: [], currentId: null, sourcePlaylistId: null });
@@ -578,6 +693,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
         deleteLocalFile(target.id).catch(() => undefined);
       }
       setFiles((current) => current.filter((file) => file.id !== id));
+      setRemoved((current) =>
+        current.files.includes(id) ? current : { ...current, files: [...current.files, id] },
+      );
       setPlaylists((current) =>
         current.map((playlist) =>
           playlist.itemIds.includes(id)
@@ -645,6 +763,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const deletePlaylist = useCallback(
     (id: string) => {
       setPlaylists((current) => current.filter((playlist) => playlist.id !== id));
+      setRemoved((current) =>
+        current.playlists.includes(id)
+          ? current
+          : { ...current, playlists: [...current.playlists, id] },
+      );
       if (player.sourcePlaylistId === id) {
         setPlayer((current) => ({ ...current, sourcePlaylistId: null }));
       }
@@ -817,12 +940,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const onPlay = () => setIsPlaying(true);
     const onPause = () => setIsPlaying(false);
     const onEnded = () => playNextRef.current();
+    const onError = () => {
+      const failedId = audio.dataset.fileId;
+      if (!failedId || !audio.error) return;
+      setLinkStatus((current) =>
+        current[failedId] === 'dead' ? current : { ...current, [failedId]: 'dead' },
+      );
+      toastRef.current(tRef.current('linkDeadToast'), 'warning');
+    };
 
     audio.addEventListener('timeupdate', onTime);
     audio.addEventListener('loadedmetadata', onLoaded);
     audio.addEventListener('play', onPlay);
     audio.addEventListener('pause', onPause);
     audio.addEventListener('ended', onEnded);
+    audio.addEventListener('error', onError);
 
     return () => {
       audio.pause();
@@ -831,6 +963,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       audio.removeEventListener('play', onPlay);
       audio.removeEventListener('pause', onPause);
       audio.removeEventListener('ended', onEnded);
+      audio.removeEventListener('error', onError);
     };
     // Volume is applied by the effect below; the audio element is created once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -920,6 +1053,128 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, [currentFile?.kind, videoOpen]);
 
+  const reloadCatalogue = useCallback(async () => {
+    setHydrated(false);
+    setReloadToken((token) => token + 1);
+  }, []);
+
+  const markLinkDead = useCallback((id: string) => {
+    setLinkStatus((current) =>
+      current[id] === 'dead' ? current : { ...current, [id]: 'dead' },
+    );
+  }, []);
+
+  const probeLink = useCallback(async (file: MediaFile): Promise<LinkStatus> => {
+    if (!isExternalUrl(file.url)) return 'ok';
+    if (file.kind === 'audio' || file.kind === 'video') {
+      return new Promise<LinkStatus>((resolve) => {
+        const element = document.createElement(file.kind === 'audio' ? 'audio' : 'video');
+        let settled = false;
+        let timer: number | undefined;
+        const settle = (status: LinkStatus) => {
+          if (settled) return;
+          settled = true;
+          if (timer) window.clearTimeout(timer);
+          element.removeAttribute('src');
+          element.load();
+          resolve(status);
+        };
+        element.addEventListener('loadedmetadata', () => settle('ok'));
+        element.addEventListener('error', () => settle('dead'));
+        timer = window.setTimeout(() => settle('unknown'), 15000);
+        element.preload = 'metadata';
+        element.src = file.url;
+      });
+    }
+    try {
+      const response = await fetch(file.url, { method: 'GET', headers: { Range: 'bytes=0-0' } });
+      return response.ok || response.status === 206 ? 'ok' : 'dead';
+    } catch {
+      return 'unknown';
+    }
+  }, []);
+
+  const checkLink = useCallback(
+    async (id: string) => {
+      const file = files.find((candidate) => candidate.id === id);
+      if (!file) return;
+      setLinkStatus((current) => ({ ...current, [id]: 'checking' }));
+      const status = await probeLink(file);
+      setLinkStatus((current) => ({ ...current, [id]: status }));
+    },
+    [files, probeLink],
+  );
+
+  const addLinkItem = useCallback(
+    (draft: LinkDraft) => {
+      const raw = draft.url.trim();
+      if (!raw) return null;
+      const name = fileNameFromUrl(raw) || 'file';
+      const title = draft.title?.trim() || name.replace(/\.[^.]+$/, '');
+      const file: MediaFile = {
+        id: newLinkId(),
+        name,
+        title,
+        description: draft.description?.trim() ?? '',
+        image: draft.image || undefined,
+        size: 0,
+        mime: mimeFromUrl(raw),
+        kind: kindFromUrl(raw),
+        uploadedAt: new Date().toISOString(),
+        url: resolveUrl(raw),
+        source: 'link',
+        cover: coverForName(title),
+        views: 0,
+      };
+      setFiles((current) => [file, ...current]);
+      if (draft.playlistId) {
+        setPlaylists((current) =>
+          current.map((playlist) =>
+            playlist.id === draft.playlistId
+              ? {
+                  ...playlist,
+                  itemIds: [...playlist.itemIds, file.id],
+                  updatedAt: new Date().toISOString(),
+                }
+              : playlist,
+          ),
+        );
+      }
+      showToast(t('linkAdded'), 'success');
+      return file;
+    },
+    [showToast, t],
+  );
+
+  const catalogueJson = useCallback(
+    () => serializeCatalogue(buildCatalogue(files, playlists, catalogue.title || undefined)),
+    [catalogue.title, files, playlists],
+  );
+
+  const downloadCatalogue = useCallback(() => {
+    const blob = new Blob([catalogueJson()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'catalogue.json';
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+    showToast(t('catalogueDownloaded'), 'success');
+  }, [catalogueJson, showToast, t]);
+
+  const copyCatalogue = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(catalogueJson());
+      showToast(t('catalogueCopied'), 'success');
+      return true;
+    } catch {
+      showToast(t('copyFailed'), 'warning');
+      return false;
+    }
+  }, [catalogueJson, showToast, t]);
+
   const value: AppContextValue = {
     settings,
     locale,
@@ -949,6 +1204,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     updatePlaylist,
     deletePlaylist,
     registerView,
+    catalogue,
+    reloadCatalogue,
+    linkStatus,
+    checkLink,
+    markLinkDead,
+    addLinkItem,
+    catalogueJson,
+    downloadCatalogue,
+    copyCatalogue,
     addFilesToPlaylist,
     removeFromPlaylist,
     movePlaylistItem,
